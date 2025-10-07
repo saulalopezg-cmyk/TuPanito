@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Generar XLS – TU PANITO</title>
+  <link rel="stylesheet" href="css/material.min.css" />
+  <link rel="stylesheet" href="css/material-design-iconic-font.min.css" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script src="js/material.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <!-- Menú lateral y encabezado si deseas integrarlos -->
+
+ <div class="full-width navBar">
+    <div class="full-width navBar-options">
+      <i class="zmdi zmdi-more-vert btn-menu" id="btn-menu"></i>
+      <nav class="navBar-options-list">
+        <ul class="list-unstyle">
+          <li class="btn-exit" onclick="logout()">
+            <i class="zmdi zmdi-power"></i>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+<section class="full-width navLateral">
+    <div class="full-width navLateral-bg btn-menu"></div>
+    <div class="full-width navLateral-body">
+      <div class="full-width navLateral-body-logo text-center tittles">
+        <i class="zmdi zmdi-close btn-menu"></i> TU PANITO
+      </div>
+      <figure class="full-width" style="height: 77px;">
+        <div class="navLateral-body-cl">
+<img src="assets/img/Logo.png" ... />  </div>
+        <figcaption class="navLateral-body-cr hide-on-tablet">
+          <span>
+            <br />
+            <small></small>
+          </span>
+        </figcaption>
+      </figure>
+      <div class="full-width tittles navLateral-body-tittle-menu">
+        <i class="zmdi zmdi-desktop-mac"></i><span class="hide-on-tablet"> MENÚ</span>
+      </div>
+      <nav class="full-width">
+        <ul class="full-width list-unstyle menu-principal">
+          <li><a href="home.html" class="full-width"><div class="navLateral-body-cl"><i class="zmdi zmdi-view-dashboard"></i></div><div class="navLateral-body-cr hide-on-tablet">Inicio</div></a></li>
+          <li><a href="inventory.html" class="full-width"><div class="navLateral-body-cl"><i class="zmdi zmdi-store"></i></div><div class="navLateral-body-cr hide-on-tablet">Inventario</div></a></li>
+          <li><a href="client.html" class="full-width"><div class="navLateral-body-cl"><i class="zmdi zmdi-accounts"></i></div><div class="navLateral-body-cr hide-on-tablet">Clientes</div></a></li>
+          <li><a href="sales.html" class="full-width"><div class="navLateral-body-cl"><i class="zmdi zmdi-shopping-basket"></i></div><div class="navLateral-body-cr hide-on-tablet">Compras</div></a></li>
+          <li><a href="providers.html" class="full-width"><div class="navLateral-body-cl"><i class="zmdi zmdi-truck"></i></div><div class="navLateral-body-cr hide-on-tablet">Proveedores</div></a></li>
+          <li><a href="ventas.html" class="full-width"><div class="navLateral-body-cl"><i class="zmdi zmdi-shopping-cart"></i></div><div class="navLateral-body-cr hide-on-tablet">Ventas</div></a></li>
+          <li><a href="cuentas-cobrar.html" class="full-width"><div class="navLateral-body-cl"><i class="zmdi zmdi-balance-wallet"></i></div><div class="navLateral-body-cr hide-on-tablet">Cuentas por cobrar</div></a></li>
+                  <li><a href="generar_xls.html" class="full-width active"><div class="navLateral-body-cl"><i class="zmdi zmdi-accounts-alt"></i></div><div class="navLateral-body-cr hide-on-tablet">Generar XLS</div></a></li>
+ </ul>
+      </nav>
+    </div>
+  </section>
+
+
+  <section class="full-width pageContent" style="text-align: center; padding: 60px 20px;">
+    <h3 class="tittles">Generar archivo XLS consolidado</h3>
+    <p>Haz clic en el botón para descargar todos los datos en un solo Excel.</p>
+    <button id="btn-generar-xls" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored">
+      <i class="zmdi zmdi-file-text"></i> Generar XLS
+    </button>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
+    import * as XLSX from "https://cdn.sheetjs.com/xlsx-0.20.0/package/xlsx.mjs";
+
+   const firebaseConfig = {
+      apiKey: "AIzaSyDULMJL-VHvApknmHk0J1VvbC73WRqTz84",
+      authDomain: "tupanito-63b62.firebaseapp.com",
+      databaseURL: "https://tupanito-63b62-default-rtdb.firebaseio.com",
+      projectId: "tupanito-63b62",
+      storageBucket: "tupanito-63b62.appspot.com",
+      messagingSenderId: "485626156907",
+      appId: "1:485626156907:web:cc5381ae5ee5d961619e2e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    document.getElementById("btn-generar-xls").addEventListener("click", () => {
+      Promise.all([
+        get(ref(db, "productos")),
+        get(ref(db, "clientes")),
+        get(ref(db, "compras")),
+        get(ref(db, "proveedores"))
+      ]).then(([snapProductos, snapClientes, snapCompras, snapProveedores]) => {
+        const productos = snapProductos.val() || {};
+        const clientes = snapClientes.val() || {};
+        const compras = snapCompras.val() || {};
+         const proveedores = snapCompras.val() || {};
+
+        const datosProductos = [["Código", "Nombre", "Cantidad", "Precio", "Proveedor"]];
+        Object.values(productos).forEach(p => {
+          datosProductos.push([p.codigo || "-", p.nombre || "-", p.cantidad || 0, p.precio || 0, p.proveedor || "-"]);
+        });
+
+        const datosClientes = [["Nombre", "Correo", "Tipo"]];
+        Object.values(clientes).forEach(c => {
+          datosClientes.push([c.nombre || "-", c.correo || "-", c.tipo || "-"]);
+        });
+
+        const datosCompras = [["Factura", "Proveedor", "Producto", "Fecha", "Cantidad", "Precio", "Total"]];
+        Object.values(compras).forEach(c => {
+          datosCompras.push([
+            c.factura || "-", c.proveedor || "-", c.codigoProducto || "-", c.fecha || "-",
+            c.cantidad || 0, c.precioUnitario || 0, c.total || 0
+          ]);
+        });
+        const datosProveedores = [["Nombre, Nit, Contacto, Telefono, Direccion"]];
+        Object.values(proveedores).forEach(c => {
+          datosProveedores.push([
+            c.nombre || "-", c.nit || "-", c.contacto || "-", c.telefono || "-",
+            c.direccion || "-"
+          ]);
+        });
+
+        const libro = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(datosProductos), "Inventario");
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(datosClientes), "Clientes");
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(datosCompras), "Compras");
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(datosProveedores), "Proveedores");
+
+        XLSX.writeFile(libro, "reporte_tuPanito.xlsx");
+      }).catch(() => {
+        Swal.fire("Error", "No se pudo generar el archivo", "error");
+      });
+    });
+
+    import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js"; // ✅ Asegúrate de incluir signOut
+
+const auth = getAuth(app); // ✅ Si ya lo tienes en otro lugar, no lo repitas
+
+function logout() {
+  signOut(auth)
+    .then(() => {
+      window.location.href = "opciones.html"; // Redirige al login o página principal
+    })
+    .catch((error) => {
+      console.error("Error al cerrar sesión:", error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Oops...',
+        text: 'No se pudo cerrar la sesión. Intenta de nuevo.'
+      });
+    });
+}
+
+// ✅ Exponer la función al ámbito global
+window.logout = logout;
+
+  </script>
+</body>
+</html>
